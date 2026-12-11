@@ -1,5 +1,5 @@
 """Run the live Meta Ad Library collection for three UK coach operators."""
-from collectors.meta_ads import BRANDS, fetch_brand_ads
+from dotenv import load_dotenv\nload_dotenv()\n\nfrom collectors.meta_ads import BRANDS, fetch_brand_ads
 from database.db import save_ads, counts, total_count
 
 def main():
