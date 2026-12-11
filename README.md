@@ -74,3 +74,46 @@ national-express-meta-ads/
 ## License
 
 No licence is granted for third-party advertisement text, images, logos, videos, or other creative assets. Add a licence for original project code or documentation only after reviewing the rights applicable to all included material.
+
+
+## Live API collection and SQLite demonstration
+
+This repository is the integrated runner for National Express, megabus, and FlixBus. It collects eligible UK Ad Library results through Meta's official `ads_archive` endpoint and stores metadata in a local SQLite database.
+
+### Important collection limitations
+
+- The API's keyword `search_terms` searches ad content; it does not mean "search by advertiser Page name". The script therefore checks returned `page_name` values against the expected brand aliases.
+- For reliable advertiser-level collection, set the verified official Facebook Page IDs in `META_PAGE_IDS_NATIONAL_EXPRESS`, `META_PAGE_IDS_MEGABUS`, and `META_PAGE_IDS_FLIXBUS`. These IDs must be confirmed from Meta, never guessed.
+- The API can only return records available to the authorised account and supported by Meta's UK/EU coverage and retention rules. **200+ records are a target, not a guarantee.**
+- The API's selected fields do not identify image/video/carousel format. That field is left blank for later verification from the ad snapshot.
+- The SQLite database is created locally at `data/transport_ads.sqlite3` and is intentionally excluded from Git.
+- Never commit an access token, `.env`, cookies, or private account data.
+
+### Run locally
+
+1. Install Python 3.10 or newer.
+2. Clone this repository and open its folder in a terminal.
+3. Install dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+4. Copy `.env.example` to `.env` and add your newly generated, private Meta token to `META_ACCESS_TOKEN`. Do not use the token previously pasted into chat; revoke it first.
+5. Run:
+
+```bash
+python main.py
+```
+
+The program reports API results matching each Page name, newly inserted records, and the SQLite count by brand. Re-running it is safe: `ad_id` is the primary key and duplicate records are ignored.
+
+### Inspect the database
+
+```bash
+python -c "import sqlite3; c=sqlite3.connect('data/transport_ads.sqlite3'); print(c.execute('SELECT brand, COUNT(*) FROM ads GROUP BY brand').fetchall())"
+```
+
+### API fields used
+
+The collector requests the ad Library ID, Page ID/name, creative body, link title/description, delivery dates, publisher platforms, and snapshot URL. It does not download ad creative files.
