@@ -29,15 +29,6 @@ national-express-meta-ads/
 └── requirements.txt
 ```
 
-## Getting started in Google Colab
-
-1. Open [the notebook](notebooks/National_Express_Meta_Ads.ipynb) in GitHub and choose **Open in Colab** (or upload it to Colab).
-2. Run the setup and validation cells.
-3. Search for **National Express** in [Meta Ad Library](https://www.facebook.com/ads/library/), selecting the United Kingdom and the relevant ad category/filter.
-4. Record only information you can verify from the public ad details and snapshot page.
-5. Download or save creative files only where you have permission to redistribute them. A publicly viewable ad is not automatically free to reuse.
-6. Add verified rows to the CSV/JSON dataset and place permitted image files in `images/`.
-7. Review the data and commit your changes to this repository.
 
 ## Dataset fields
 
