@@ -1,7 +1,6 @@
 """Claude-powered classification of collected coach-company advertisements."""
 import json
 import os
-from datetime import datetime, timezone
 
 from anthropic import Anthropic
 from database.db import fetch_unanalysed_ads, save_analyses
@@ -83,8 +82,10 @@ def analyze_pending_ads():
         allowed_ids = {ad["ad_id"]: ad["brand"] for ad in batch}
         save_items = []
         for item in analyses:
+            if not isinstance(item, dict):
+                continue
             ad_id = str(item.get("ad_id", ""))
-            if ad_id in allowed_ids and isinstance(item, dict):
+            if ad_id in allowed_ids:
                 save_items.append({
                     "ad_id": ad_id,
                     "brand": allowed_ids[ad_id],
