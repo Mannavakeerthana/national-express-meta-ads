@@ -1,4 +1,5 @@
-"""SQLite storage for collected Meta Ad Library metadata."""
+"""SQLite storage for collected Meta ads and Claude analyses."""
+import json
 import sqlite3
 from pathlib import Path
 
@@ -27,7 +28,17 @@ def connect():
             notes TEXT
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS ad_analyses (
+            ad_id TEXT PRIMARY KEY REFERENCES ads(ad_id),
+            brand TEXT NOT NULL,
+            analysis_json TEXT NOT NULL,
+            model TEXT NOT NULL,
+            analyzed_at TEXT NOT NULL
+        )
+    """)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_ads_brand ON ads(brand)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_analysis_brand ON ad_analyses(brand)")
     conn.commit()
     return conn
 
@@ -44,8 +55,38 @@ def save_ads(rows):
     with connect() as conn:
         before = conn.total_changes
         conn.executemany(sql, values)
-        inserted = conn.total_changes - before
-    return inserted
+        return conn.total_changes - before
+
+def fetch_unanalysed_ads():
+    with connect() as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute("""
+            SELECT a.ad_id, a.brand, a.page_name, a.ad_text, a.headline,
+                   a.description, a.platforms, a.start_date, a.end_date
+            FROM ads AS a
+            LEFT JOIN ad_analyses AS x ON x.ad_id = a.ad_id
+            WHERE x.ad_id IS NULL
+            ORDER BY a.brand, a.ad_id
+        """).fetchall()
+        return [dict(row) for row in rows]
+
+def save_analyses(items, model):
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).isoformat()
+    values = [
+        (item["ad_id"], item["brand"], json.dumps(item["analysis"], ensure_ascii=False),
+         model, now)
+        for item in items
+    ]
+    if not values:
+        return 0
+    with connect() as conn:
+        conn.executemany("""
+            INSERT OR REPLACE INTO ad_analyses
+            (ad_id, brand, analysis_json, model, analyzed_at)
+            VALUES (?, ?, ?, ?, ?)
+        """, values)
+        return len(values)
 
 def counts():
     with connect() as conn:
@@ -56,3 +97,9 @@ def counts():
 def total_count():
     with connect() as conn:
         return conn.execute("SELECT COUNT(*) FROM ads").fetchone()[0]
+
+def analysis_counts():
+    with connect() as conn:
+        return conn.execute(
+            "SELECT brand, COUNT(*) FROM ad_analyses GROUP BY brand ORDER BY brand"
+        ).fetchall()
