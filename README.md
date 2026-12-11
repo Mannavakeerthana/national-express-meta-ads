@@ -117,3 +117,57 @@ python -c "import sqlite3; c=sqlite3.connect('data/transport_ads.sqlite3'); prin
 ### API fields used
 
 The collector requests the ad Library ID, Page ID/name, creative body, link title/description, delivery dates, publisher platforms, and snapshot URL. It does not download ad creative files.
+
+
+## Claude-powered AI analysis
+
+The pipeline uses two separate services for different tasks:
+
+- **Meta Ad Library API:** retrieves eligible advertisement records.
+- **Anthropic Claude API:** classifies the collected ad text and produces research fields for the competitor creative audit.
+
+After Meta collection, `main.py` checks whether `ANTHROPIC_API_KEY` is configured. If it is, the AI module analyses ads that do not already have an analysis. Ads are sent in small batches to control request size and avoid re-analysing records already processed.
+
+Claude analysis fields include offer type, evidence for the target audience, message theme, tone, call to action, creative angle, an evidence quote, and limitations. The prompt instructs Claude not to invent information or claim performance results that are not present in the supplied ad.
+
+AI results are saved in the SQLite `ad_analyses` table, linked to the original `ads` row by Ad ID. The model name and analysis timestamp are also stored.
+
+### Configure the Anthropic key securely
+
+Add the following values to your private local `.env` file, or configure them as Colab Secrets:
+
+```text
+ANTHROPIC_API_KEY=your_private_anthropic_key
+ANTHROPIC_MODEL=claude-sonnet-5-5
+```
+
+Never commit the real key. The repository contains only placeholders in `.env.example`.
+
+Install dependencies and run the complete pipeline:
+
+```bash
+python -m pip install -r requirements.txt
+python main.py
+```
+
+If the Anthropic key is absent, Meta collection still runs and Claude analysis is skipped. After adding the key, rerun `python main.py`; existing ads without an AI analysis will be processed.
+
+### Inspect Claude analysis results
+
+```python
+import sqlite3
+import pandas as pd
+
+conn = sqlite3.connect("data/transport_ads.sqlite3")
+df = pd.read_sql_query("""
+    SELECT a.brand, a.page_name, a.ad_id, a.ad_text,
+           x.analysis_json, x.model, x.analyzed_at
+    FROM ads AS a
+    JOIN ad_analyses AS x ON x.ad_id = a.ad_id
+    ORDER BY a.brand, a.ad_id
+""", conn)
+display(df.head(20))
+conn.close()
+```
+
+Claude-generated classifications are research assistance, not ground truth. Review a sample against the original Meta ad snapshots before drawing conclusions. A creative white-space conclusion should be based on patterns across brands, not a single ad.
